@@ -66,12 +66,12 @@ En exemple, notre dataset comprend:
 
 ### • Logistic Regression
 
-Logistic Regression est un algorithme d'apprentissage automatique supervisé utilisé pour les problèmes de classification _binaire_. Elle prédit la probabilité qu"une entrée appartienne à une classe spécifique en utilisant la fonction sigmoïde. En contre de sa rapidité, elle reste sensible au déséquilibre et déclenche beaucoup de faux positifs.
+Logistic Regression est un algorithme d'apprentissage automatique supervisé utilisé pour les problèmes de classification _binaire_. Il prédit la probabilité qu'une entrée appartienne à une classe spécifique en utilisant la fonction sigmoïde. En contre de sa rapidité, il reste sensible au déséquilibre et déclenche beaucoup de faux positifs.
 
 ### • Random Forest
 
-Random Forest est un ensemble de plusieurs arbres de décision dont chacune vote une décision finale.
-Ce modèle offre une meilleure réduiction de l'overfiting, ce qui le rend donc plus robuste et facile à interpréter. Cependant, il est très lourd et par conséquent moins performant sur les données complexes. Son temps d'entraînement s'élève lorsque la quantité de données devient importante.
+Random Forest est un ensemble de plusieurs arbres de décision dont chacun vote une décision finale.
+Ce modèle offre une meilleure réduction de l'overfiting, ce qui le rend donc plus robuste et facile à interpréter. Cependant, il est très lourd et par conséquent moins performant sur les données complexes. Son temps d'entraînement s'élève lorsque la quantité de données devient importante.
 
 ### • XGBoost
 
@@ -126,11 +126,11 @@ C'est la métrique clé en détection de fraude.
 
 Plus proche de 1 → meilleur modèle
 
-## Résultats finaux
+## Résultats finaux (classe fraude)
 
 ### Logistic Regression
 
-• Recall élevé ~ 0.873
+• Rappel élevé ~ 0.873
 
 • Précision faible ~ 0.05
 
@@ -140,9 +140,9 @@ Plus proche de 1 → meilleur modèle
 
 ### Random Forest
 
-• Precision ~ 0.912
+• Précision ~ 0.912
 
-• Recall ~ 0.768
+• Rappel ~ 0.768
 
 • F1-Score ~ 0.834
 
@@ -150,9 +150,9 @@ Plus proche de 1 → meilleur modèle
 
 ### XGBoost (Optimisé)
 
-• Precision ~ 0.986
+• Précision ~ 0.986
 
-• Recall ~ 0.757
+• Rappel ~ 0.757
 
 • F1-Score ~ 0.857
 
@@ -184,7 +184,7 @@ Cette étape est essentielle pour :
 
 ![outliers](./data/box_plot.png)
 
-On constate la présence de beaucoup d'outliers dans Amout et de distribution asymétrique.
+On constate la présence de beaucoup d'outliers dans Amount et de distribution asymétrique.
 
 #### sns.violinplot()
 
