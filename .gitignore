@@ -1,7 +1,9 @@
 # Jupyter
 .ipynb_checkpoints/
-data/.ipynb_checkpoints/
-data/*.csv
+notebook/data/.ipynb_checkpoints/
+notebook/data/*.csv
+notebook/*.csv
+
 # Python
 __pycache__/
 *.pyc
@@ -9,3 +11,39 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# Java / Maven
+backend/target/
+*.class
+
+README1.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Artifacts ML — générés par le notebook, pas versionnés (trop lourds)
+ml-service/artifacts/*.pkl
+ml-service/artifacts/*.json
+!ml-service/artifacts/.gitkeep
+ml-service/artifacts/README.md
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/README.md
+
+
+# IDE / OS
+.idea/
+.vscode
+.vscode/settings.json
+.DS_Store
+*.log
+
+# Docker
+.env.local

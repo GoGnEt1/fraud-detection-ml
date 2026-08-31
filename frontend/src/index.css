@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tokens de thème — clair par défaut, sombre via classe .dark sur <html>.
+ * Une seule variable par rôle : on ne touche plus jamais un composant
+ * pour un problème de contraste, on ajuste ici.
+ */
+:root {
+  --color-app:        246 247 249; /* fond de page */
+  --color-surface:    255 255 255; /* cartes, sidebar, panneaux */
+  --color-surface-2:  240 242 245; /* survol / éléments légèrement élevés */
+  --color-line:       225 228 233; /* bordures standards */
+  --color-line-2:     206 211 218; /* bordures plus marquées (inputs) */
+  --color-fg:          16 22 29;   /* texte principal */
+  --color-fg-2:         71 82 95;  /* texte secondaire */
+  --color-fg-3:        116 126 138;/* texte tertiaire / discret */
+}
+
+.dark {
+  --color-app:          9  13  18;
+  --color-surface:     17  22  29;
+  --color-surface-2:   27  33  42;
+  --color-line:         38  45  55;
+  --color-line-2:       55  63  75;
+  --color-fg:          231 234 238;
+  --color-fg-2:        156 165 178;
+  --color-fg-3:        110 119 131;
+}
+
+@layer base {
+  body {
+    @apply bg-app text-fg antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  * { box-sizing: border-box; }
+
+  /* Anneau de focus visible et cohérent, clavier comme souris */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-app));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px theme('colors.brand.500 / 35%');
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-line rounded-xl p-5;
+  }
+  .btn-primary {
+    @apply bg-brand-500 hover:bg-brand-400 active:bg-brand-700
+           text-white px-4 py-2 rounded-lg text-sm font-medium
+           transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply text-fg2 hover:text-fg hover:bg-surface2
+           px-3 py-1.5 rounded-lg text-sm transition-colors;
+  }
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold
+           uppercase tracking-wider;
+  }
+  .input {
+    @apply w-full bg-app border border-line2 rounded-lg px-3 py-2 text-sm
+           text-fg placeholder-fg3 focus:outline-none focus:border-brand-500
+           transition-colors;
+  }
+}
+
+/* Scrollbar fine, adaptée au thème */
+::-webkit-scrollbar        { width: 4px; height: 4px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: rgb(var(--color-line-2)); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--color-fg-3)); }
+
+/* Recharts tooltips */
+.recharts-tooltip-wrapper { outline: none !important; }
+
+/* Transition de page fluide */
+main > * { animation: fadeIn 0.15s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > *, body { animation: none !important; transition: none !important; }
+}

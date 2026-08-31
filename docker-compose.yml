@@ -1,0 +1,98 @@
+networks:
+  fraud-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fraud-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: frauddb
+      POSTGRES_USER: frauduser
+      POSTGRES_PASSWORD: fraudpass
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - fraud-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U frauduser -d frauddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: fraud-ml-service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    networks:
+      - fraud-net
+    volumes:
+      - ./ml-service/artifacts:/app/artifacts:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')",
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fraud-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: frauddb
+      DB_USER: frauduser
+      DB_PASSWORD: fraudpass
+      ML_SERVICE_URL: http://ml-service:8001
+      JWT_SECRET: fraud-detection-secret-key-must-be-at-least-256-bits-long-for-hs256
+      JWT_EXPIRATION: "86400000"
+      SERVER_PORT: "8000"
+    ports:
+      - "8000:8000"
+    networks:
+      - fraud-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:8000/actuator/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fraud-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    networks:
+      - fraud-net
+    depends_on:
+      - backend
