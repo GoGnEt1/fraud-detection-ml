@@ -2,7 +2,7 @@
 import time
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, PlainTextResponse
 from app.models import TransactionInput, BatchInput
 from app.predictor import FraudPredictor
 
@@ -25,13 +25,22 @@ def root():
 
 @app.get("/health")
 def health():
-    """Statut du service et métriques des modèles."""
+    """Statut du service et métriques des modèles (verbeux — pour le debug)."""
     return {
         "status": "ok",
         "models_loaded": predictor.is_ready(),
         "metrics": predictor.get_metrics(),
         "timestamp": time.time(),
     }
+
+
+@app.get("/ping", response_class=PlainTextResponse)
+def ping():
+    """Endpoint dédié aux moniteurs d'uptime (cron-job.org, UptimeRobot...) —
+    séparé de /health dont la réponse (métriques + best_params + noms de
+    features) est trop volumineuse pour certains outils gratuits qui limitent
+    strictement la taille de réponse surveillée."""
+    return "pong"
 
 
 @app.post("/predict")
