@@ -4,6 +4,7 @@ import { CheckCircle, Clock, ShieldOff, Filter, AlertTriangle } from 'lucide-rea
 import { alertsApi } from '../api'
 import { RiskBadge, Spinner, EmptyState } from '../components/ui'
 import { Modal } from '../components/AnalyzeModal'
+import { useAuth } from '../hooks/useAuth'
 import type { Alert, Page, RiskLevel } from '../types'
 
 const SEVERITY_ICON: Record<RiskLevel, string> = {
@@ -11,6 +12,8 @@ const SEVERITY_ICON: Record<RiskLevel, string> = {
 }
 
 export default function AlertsPage() {
+  const { user } = useAuth()
+  const isViewer = user?.role === 'VIEWER'
   const [unresolvedOnly, setUnresolvedOnly] = useState(true)
   const [severityFilter, setSeverityFilter] = useState<string>('')
   const [confirmingAlert, setConfirmingAlert] = useState<Alert | null>(null)
@@ -152,7 +155,7 @@ export default function AlertsPage() {
                 </div>
 
                 {/* Action */}
-                {!alert.resolved && (
+                {!alert.resolved && !isViewer && (
                   <button
                     className="flex-shrink-0 flex items-center gap-1.5 text-xs
                                text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300

@@ -11,35 +11,25 @@ import { randomDemoTransaction } from '../constants/ml'
 import { parseTransactionsCsv, runWithConcurrency, type ParsedCsvResult } from '../utils/csv'
 import type { Transaction, TransactionRequest } from '../types'
 
-// Deux VRAIES transactions du dataset (pas des valeurs aléatoires) — vérifiées
-// avec les modèles entraînés : la première est une fraude confirmée
-// (true_class=1, P(fraude)≈100%), la seconde une transaction légitime typique
-// (true_class=0, P(fraude)≈0%). Utile pour une démo crédible : "Randomiser"
-// génère des V1-V28 sans aucun sens, un recruteur qui l'utilise verra presque
-// toujours "légitime" et pensera que le modèle est cassé — alors qu'il se
-// comporte juste normalement face à du bruit qui ne ressemble à rien.
-const EXAMPLE_FRAUD: { amount: number; time: number; features: Record<string, number> } = {
-  amount: 118.30, time: 41237,
-  features: {
-    V1: -10.2818, V2: 6.3024, V3: -13.2717, V4: 8.9251, V5: -9.9756,
-    V6: -2.8325, V7: -12.7033, V8: 6.7068, V9: -7.0784, V10: -12.8057,
-    V11: 6.7861, V12: -13.0642, V13: 1.1795, V14: -13.6949, V15: 0.9515,
-    V16: -10.9543, V17: -20.5836, V18: -7.5173, V19: 2.8724, V20: -0.2476,
-    V21: 2.4794, V22: 0.3669, V23: 0.0428, V24: 0.4783, V25: 0.1578,
-    V26: 0.3299, V27: 0.1635, V28: -0.4856,
-  },
-}
-const EXAMPLE_LEGIT: { amount: number; time: number; features: Record<string, number> } = {
-  amount: 2.28, time: 152873,
-  features: {
-    V1: -0.7507, V2: 1.4063, V3: -0.1166, V4: -0.9703, V5: 0.9635,
-    V6: -0.8495, V7: 0.9351, V8: 0.2272, V9: -0.7076, V10: -1.6398,
-    V11: -0.7951, V12: 0.4488, V13: 0.9325, V14: -0.8433, V15: -0.6745,
-    V16: 0.5582, V17: 0.3202, V18: -0.3021, V19: -0.6078, V20: -0.1684,
-    V21: -0.2336, V22: -0.7912, V23: -0.0684, V24: 0.5906, V25: -0.1405,
-    V26: 0.0617, V27: -0.0645, V28: 0.0896,
-  },
-}
+// Trois VRAIES transactions de chaque catégorie (pas des valeurs aléatoires) —
+// vérifiées avec les modèles entraînés. Utile pour une démo crédible :
+// "Aléatoire" génère des V1-V28 sans aucun sens, un recruteur qui l'utilise
+// verra presque toujours "légitime" et pensera que le modèle est cassé —
+// alors qu'il se comporte juste normalement face à du bruit qui ne
+// ressemble à rien.
+type ExampleTx = { amount: number; time: number; features: Record<string, number> }
+
+const EXAMPLE_FRAUDS: ExampleTx[] = [
+  { amount: 118.3, time: 41237, features: { V1: -10.2817840384715, V2: 6.30238478416897, V3: -13.271718028752, V4: 8.92511547634157, V5: -9.97557831146449, V6: -2.83251346361162, V7: -12.7032526593299, V8: 6.70684583868978, V9: -7.07842395823848, V10: -12.8056831898117, V11: 6.78605830197451, V12: -13.0642398936784, V13: 1.1795245105938, V14: -13.694873039573, V15: 0.951479176238826, V16: -10.9542857275047, V17: -20.5835927904158, V18: -7.51726213169106, V19: 2.87235363605874, V20: -0.247647527731929, V21: 2.47941350799644, V22: 0.366932842343897, V23: 0.0428046480276363, V24: 0.478278891799746, V25: 0.157770817898023, V26: 0.329900959238367, V27: 0.163504340964582, V28: -0.485552212695879 } },
+  { amount: 1354.25, time: 65385, features: { V1: -2.92382666427262, V2: 1.52483716405302, V3: -3.01875803326242, V4: 3.28929147538496, V5: -5.75554237361289, V6: 2.21827630310359, V7: -0.509995431790455, V8: -3.56944356866613, V9: -1.01659168855188, V10: -4.32053577559936, V11: 1.27720226474415, V12: -3.70174966668488, V13: -0.97186959353265, V14: -4.85777667212588, V15: 0.0906055221312176, V16: -2.80150199048762, V17: -4.18680753704806, V18: -1.64840609367465, V19: 1.1764455977519, V20: -0.447039406719925, V21: -0.511656805196235, V22: -0.12272408639124, V23: -4.28863899895194, V24: 0.563796657800838, V25: -0.949451350280346, V26: -0.204532177495445, V27: 1.51020648735902, V28: -0.324706012560446 } },
+  { amount: 0.77, time: 146179, features: { V1: -0.0676716213886392, V2: 4.25118050159519, V3: -6.54038835224963, V4: 7.28365703710757, V5: 0.513540870943284, V6: -2.63506638788364, V7: -1.86591081008961, V8: 0.780271626602801, V9: -3.86824834701295, V10: -4.85148719411703, V11: 3.87116530391397, V12: -6.88763735718558, V13: -1.7905001483675, V14: -11.2723158701978, V15: 1.30136314876439, V16: -1.68983647758912, V17: -0.0529325394075147, V18: 0.778734824784494, V19: 0.242162496030838, V20: 0.519403972453402, V21: 0.415436545379518, V22: -0.469937601482284, V23: 0.0071280404084919, V24: -0.388147290740708, V25: -0.493397940502339, V26: 0.466467724945289, V27: 0.566369687106408, V28: 0.262990466192685 } },
+]
+
+const EXAMPLE_LEGITS: ExampleTx[] = [
+  { amount: 2.28, time: 152873, features: { V1: -0.750676440774801, V2: 1.40625031403007, V3: -0.116570712237929, V4: -0.970257759091018, V5: 0.963459130170401, V6: -0.849464629948644, V7: 0.935088848136105, V8: 0.227217524408006, V9: -0.707641998349362, V10: -1.63981879853495, V11: -0.795098437756903, V12: 0.448834731661797, V13: 0.932494726127192, V14: -0.843347536196378, V15: -0.674531757290278, V16: 0.558244173837126, V17: 0.320248258652499, V18: -0.302122416589491, V19: -0.607788197522915, V20: -0.168436453456208, V21: -0.233586672394642, V22: -0.791239593012821, V23: -0.0684209182442214, V24: 0.590649531817034, V25: -0.140533572994497, V26: 0.0616942597125352, V27: -0.064467916075385, V28: 0.0896041306871896 } },
+  { amount: 11.85, time: 19189, features: { V1: 1.22278303163309, V2: -0.418278754914883, V3: 0.763006653453308, V4: -0.677434151837037, V5: -0.802093581661352, V6: -0.0242114124010758, V7: -0.819716545736941, V8: 0.123005754432521, V9: 3.31562321357087, V10: -1.46438085546878, V11: 0.0499978080979145, V12: -2.48072924850225, V13: 0.503198264921936, V14: 1.51764390404172, V15: 0.955860205392946, V16: -0.551065719980895, V17: 0.737718652225433, V18: 0.333513965095994, V19: 0.201419492872658, V20: -0.236340229763978, V21: -0.177457536567393, V22: -0.058223969399695, V23: -0.0563217293775268, V24: -0.532936777150772, V25: 0.432344539172206, V26: -0.659375659871198, V27: 0.0729837404027757, V28: 0.0193921690927553 } },
+  { amount: 210.0, time: 39337, features: { V1: 1.09892811390377, V2: -1.80565862886404, V3: 0.43660845649429, V4: -1.33924053140522, V5: -1.85645202631365, V6: -0.249460834484785, V7: -1.1253546903602, V8: -0.0017022406809495, V9: -1.77763641992586, V10: 1.52676564620499, V11: 0.781347216542174, V12: -0.633225921776318, V13: 0.0256444056890923, V14: -0.158047801642109, V15: 0.236435224584416, V16: 0.171052403638317, V17: 0.0469154223646388, V18: 1.05395851174099, V19: -0.102416111132357, V20: 0.0679075342279922, V21: 0.12542221296986, V22: 0.274242939324566, V23: -0.254074889822943, V24: -0.0075952076330158, V25: 0.312426889848365, V26: -0.0701187133634691, V27: 0.0052398748969725, V28: 0.0454774748534099 } },
+]
 
 type Tab = 'manual' | 'csv'
 
@@ -82,6 +72,8 @@ function ManualTab() {
   const [features, setFeatures] = useState<Record<string, number>>(() => randomDemoTransaction().features)
   const [result, setResult]     = useState<Transaction | null>(null)
   const [showShap, setShowShap] = useState(false)
+  const [fraudIdx, setFraudIdx] = useState(0)
+  const [legitIdx, setLegitIdx] = useState(0)
 
   const mutation = useMutation({
     mutationFn: (data: TransactionRequest) => transactionsApi.analyze(data).then(r => r.data),
@@ -96,11 +88,22 @@ function ManualTab() {
     setResult(null)
   }
 
-  const loadExample = (example: typeof EXAMPLE_FRAUD) => {
+  const loadExample = (example: ExampleTx) => {
     setAmount(String(example.amount))
     setTime(String(example.time))
     setFeatures(example.features)
     setResult(null)
+  }
+
+  const loadNextFraud = () => {
+    const next = (fraudIdx + 1) % EXAMPLE_FRAUDS.length
+    setFraudIdx(next)
+    loadExample(EXAMPLE_FRAUDS[next])
+  }
+  const loadNextLegit = () => {
+    const next = (legitIdx + 1) % EXAMPLE_LEGITS.length
+    setLegitIdx(next)
+    loadExample(EXAMPLE_LEGITS[next])
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -115,15 +118,15 @@ function ManualTab() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="text-sm font-semibold text-fg">Détails de la transaction</h2>
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => loadExample(EXAMPLE_FRAUD)}
+            <button type="button" onClick={loadNextFraud}
                     className="btn-ghost !text-red-600 dark:!text-red-400 flex items-center gap-1.5 !px-2.5 !py-1
                                border border-red-200 dark:border-red-900/50">
-              <AlertTriangle size={12} />Exemple fraude
+              <AlertTriangle size={12} />Exemple fraude ({fraudIdx + 1}/{EXAMPLE_FRAUDS.length})
             </button>
-            <button type="button" onClick={() => loadExample(EXAMPLE_LEGIT)}
+            <button type="button" onClick={loadNextLegit}
                     className="btn-ghost !text-green-600 dark:!text-green-400 flex items-center gap-1.5 !px-2.5 !py-1
                                border border-green-200 dark:border-green-900/50">
-              <ShieldCheck size={12} />Exemple légitime
+              <ShieldCheck size={12} />Exemple légitime ({legitIdx + 1}/{EXAMPLE_LEGITS.length})
             </button>
             <button type="button" onClick={randomize}
                     title="Génère des V1-V28 aléatoires — utile pour tester l'UI, pas pour juger le modèle"
@@ -134,7 +137,8 @@ function ManualTab() {
         </div>
         <p className="text-[10px] text-fg3 -mt-2">
           "Exemple fraude/légitime" charge de <span className="font-medium">vraies</span> transactions
-          du dataset (vérifiées) — "Aléatoire" génère du bruit sans signal, utile seulement pour tester
+          du dataset (vérifiées) — reclique pour voir les 3 exemples de chaque catégorie —
+          "Aléatoire" génère du bruit sans signal, utile seulement pour tester
           l'interface, pas pour juger la qualité du modèle.
         </p>
 

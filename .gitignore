@@ -17,6 +17,7 @@ backend/target/
 *.class
 
 README1.md
+README (1).md
 
 # Python
 __pycache__/
@@ -30,6 +31,7 @@ __pycache__/
 # ml-service/artifacts/*.json
 # !ml-service/artifacts/.gitkeep
 ml-service/artifacts/README.md
+ml-service/README.md
 
 # Node / Frontend
 frontend/node_modules/

@@ -1,4 +1,4 @@
-import { LucideIcon } from 'lucide-react'
+import { LucideIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { RiskLevel } from '../../types'
 
 const RISK_STYLES: Record<RiskLevel, string> = {
@@ -88,6 +88,68 @@ export function ProbBar({ value }: { value?: number | null }) {
              style={{ width: `${pct}%` }} />
       </div>
       <span className="text-[10px] text-fg2 w-7 text-right tabular-nums">{pct}%</span>
+    </div>
+  )
+}
+
+// ── Pagination avec ellipsis ─────────────────────────────────────
+// < 8 pages : tous les numéros affichés.
+// >= 8 pages : 1 2 3 ... [voisins de la page courante] ... n-2 n-1 n
+function buildPageList(current: number, total: number): (number | '…')[] {
+  if (total < 8) return Array.from({ length: total }, (_, i) => i)
+
+  const boundary = new Set<number>([0, 1, 2, total - 3, total - 2, total - 1])
+  const siblings = new Set<number>([current - 1, current, current + 1])
+  const shown = [...new Set([...boundary, ...siblings])]
+    .filter(p => p >= 0 && p < total)
+    .sort((a, b) => a - b)
+
+  const withEllipsis: (number | '…')[] = []
+  shown.forEach((p, i) => {
+    if (i > 0 && p - shown[i - 1] > 1) withEllipsis.push('…')
+    withEllipsis.push(p)
+  })
+  return withEllipsis
+}
+
+interface PaginationProps {
+  page:      number   // 0-indexed
+  totalPages: number
+  onChange:  (page: number) => void
+}
+
+export function Pagination({ page, totalPages, onChange }: PaginationProps) {
+  if (totalPages <= 1) return null
+  const pages = buildPageList(page, totalPages)
+
+  return (
+    <div className="flex items-center gap-1">
+      <button className="btn-ghost p-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={() => onChange(page - 1)} disabled={page === 0}
+              aria-label="Page précédente">
+        <ChevronLeft size={14} />
+      </button>
+
+      {pages.map((p, i) =>
+        p === '…' ? (
+          <span key={`ellipsis-${i}`} className="text-xs text-fg3 w-7 text-center select-none">…</span>
+        ) : (
+          <button key={p}
+                  onClick={() => onChange(p)}
+                  aria-current={p === page ? 'page' : undefined}
+                  className={`text-xs w-7 h-7 rounded-lg transition-colors ${
+                    p === page ? 'bg-brand-500 text-white' : 'btn-ghost'
+                  }`}>
+            {p + 1}
+          </button>
+        )
+      )}
+
+      <button className="btn-ghost p-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={() => onChange(page + 1)} disabled={page === totalPages - 1}
+              aria-label="Page suivante">
+        <ChevronRight size={14} />
+      </button>
     </div>
   )
 }

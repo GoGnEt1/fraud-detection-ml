@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Zap, Filter, Download, Search } from 'lucide-react'
+import { Zap, Filter, Download, Search } from 'lucide-react'
 import { transactionsApi } from '../api'
-import { RiskBadge, ProbBar, Spinner, EmptyState } from '../components/ui'
+import { RiskBadge, ProbBar, Spinner, EmptyState, Pagination } from '../components/ui'
 import AnalyzeModal, { ExplainModal } from '../components/AnalyzeModal'
+import { useAuth } from '../hooks/useAuth'
 import type { Transaction, TransactionRequest, Page } from '../types'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -20,6 +21,8 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 export default function TransactionsPage() {
+  const { user } = useAuth()
+  const isViewer = user?.role === 'VIEWER'
   const [page, setPage]                = useState(0)
   const [search, setSearch]            = useState('')
   const [filterStatus, setFilterStatus] = useState('')
@@ -62,11 +65,13 @@ export default function TransactionsPage() {
             {data?.totalElements?.toLocaleString() ?? '—'} transactions analysées
           </p>
         </div>
-        <button className="btn-primary flex items-center gap-2"
-                onClick={() => setShowAnalyze(true)}>
-          <Zap size={14} />
-          Analyser une transaction
-        </button>
+        {!isViewer && (
+          <button className="btn-primary flex items-center gap-2"
+                  onClick={() => setShowAnalyze(true)}>
+            <Zap size={14} />
+            Analyser une transaction
+          </button>
+        )}
       </div>
 
       {/* Filtres */}
@@ -187,36 +192,7 @@ export default function TransactionsPage() {
                   Page {(data.number ?? 0) + 1} / {data.totalPages} ·{' '}
                   {data.totalElements?.toLocaleString()} entrées
                 </span>
-                <div className="flex gap-1">
-                  <button className="btn-ghost p-1.5"
-                          onClick={() => setPage(p => p - 1)}
-                          disabled={data.first}>
-                    <ChevronLeft size={14} />
-                  </button>
-                  {/* Numéros de pages */}
-                  {Array.from({ length: Math.min(5, data.totalPages) }, (_, i) => {
-                    const p = Math.max(0, Math.min(
-                      data.number - 2 + i,
-                      data.totalPages - 1
-                    ))
-                    return (
-                      <button key={p}
-                              onClick={() => setPage(p)}
-                              className={`text-xs w-7 h-7 rounded-lg transition-colors ${
-                                p === data.number
-                                  ? 'bg-blue-600 text-white'
-                                  : 'btn-ghost'
-                              }`}>
-                        {p + 1}
-                      </button>
-                    )
-                  })}
-                  <button className="btn-ghost p-1.5"
-                          onClick={() => setPage(p => p + 1)}
-                          disabled={data.last}>
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
+                <Pagination page={data.number ?? 0} totalPages={data.totalPages} onChange={setPage} />
               </div>
             )}
           </>

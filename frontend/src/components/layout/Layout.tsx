@@ -27,9 +27,16 @@ export default function Layout({ children }: { children: ReactNode }) {
     refetchInterval: 30_000,
   })
 
+  const isViewer = user?.role === 'VIEWER'
+
   const NAV: NavItem[] = [
     { to: '/',             icon: LayoutDashboard, label: 'Dashboard'    },
-    { to: '/prediction',   icon: ScanSearch,      label: 'Prédiction'   },
+    // Prédiction déclenche une VRAIE analyse (POST /analyze, réservé ADMIN/ANALYST
+    // côté backend) — un VIEWER ne doit même pas voir l'option, pas juste échouer
+    // dessus une fois cliquée.
+    ...(!isViewer
+      ? [{ to: '/prediction', icon: ScanSearch, label: 'Prédiction' } as NavItem]
+      : []),
     { to: '/transactions', icon: List,            label: 'Transactions',
       badge: stats?.highRiskTransactions ? Number(stats.highRiskTransactions) : undefined },
     { to: '/alerts',       icon: Bell,            label: 'Alertes',
