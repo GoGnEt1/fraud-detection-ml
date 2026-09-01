@@ -26,9 +26,9 @@ __pycache__/
 *.egg-info/
 
 # Artifacts ML — générés par le notebook, pas versionnés (trop lourds)
-ml-service/artifacts/*.pkl
-ml-service/artifacts/*.json
-!ml-service/artifacts/.gitkeep
+# ml-service/artifacts/*.pkl
+# ml-service/artifacts/*.json
+# !ml-service/artifacts/.gitkeep
 ml-service/artifacts/README.md
 
 # Node / Frontend
