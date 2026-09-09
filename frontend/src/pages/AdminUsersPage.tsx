@@ -55,7 +55,7 @@ export default function AdminUsersPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="card flex items-center gap-3">
           <div className="p-2 rounded-lg bg-surface2"><Users size={16} className="text-fg2" /></div>
           <div><p className="text-lg font-bold text-fg leading-none">{users.length}</p>

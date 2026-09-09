@@ -93,7 +93,7 @@ export default function AnalyzeModal({ onClose, onSubmit, loading, error }: Anal
 
         <div>
           <p className="text-xs text-fg3 mb-2">Features PCA (V1–V28) — lecture seule</p>
-          <div className="grid grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto pr-1">
             {Object.entries(DEMO_FEATURES).map(([k, v]) => (
               <div key={k} className="bg-surface2 rounded px-2 py-1">
                 <p className="text-[9px] text-fg3">{k}</p>

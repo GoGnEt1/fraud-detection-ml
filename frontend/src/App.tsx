@@ -30,9 +30,6 @@ function SuperAdminRoute({ children }: { children: React.ReactNode }) {
   return user?.role === 'SUPER_ADMIN' ? <>{children}</> : <Navigate to="/" replace />
 }
 
-// Bloque l'accès direct par URL pour un VIEWER (défense en profondeur — le lien
-// est déjà caché dans la sidebar, mais taper /prediction dans la barre d'adresse
-// ne doit pas non plus fonctionner).
 function StaffRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   return user?.role !== 'VIEWER' ? <>{children}</> : <Navigate to="/" replace />

@@ -117,6 +117,7 @@ export default function TransactionsPage() {
           <EmptyState message="Aucune transaction pour le moment" />
         ) : (
           <>
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-[10px] text-fg3
@@ -183,11 +184,12 @@ export default function TransactionsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Pagination */}
             {data && data.totalPages > 1 && (
               <div className="flex items-center justify-between px-5 py-3
-                              border-t border-line bg-surface/30">
+                              border-t border-line bg-surface/30 flex-wrap gap-2">
                 <span className="text-xs text-fg3">
                   Page {(data.number ?? 0) + 1} / {data.totalPages} ·{' '}
                   {data.totalElements?.toLocaleString()} entrées

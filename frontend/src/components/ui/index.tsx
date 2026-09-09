@@ -123,7 +123,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
   const pages = buildPageList(page, totalPages)
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 flex-wrap">
       <button className="btn-ghost p-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               onClick={() => onChange(page - 1)} disabled={page === 0}
               aria-label="Page précédente">

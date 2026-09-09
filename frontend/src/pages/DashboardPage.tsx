@@ -85,7 +85,7 @@ export default function DashboardPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
 
       {/* ── En-tête avec contexte métier ───────────────────── */}
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-fg">Tableau de bord</h1>
           <p className="text-sm text-fg3 mt-0.5">
@@ -96,7 +96,7 @@ export default function DashboardPage() {
                         rounded-lg px-3 py-1.5">
           <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
           <span className="text-xs text-brand-600 dark:text-blue-300 font-medium">XGBoost Optuna actif</span>
-          <span className="text-xs text-fg3">AUPRC 0.886 · AUC 0.983</span>
+          <span className="text-xs text-fg3">AUPRC 0.815 · AUC 0.981</span>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export default function DashboardPage() {
             Le défi principal est le <span className="text-fg">déséquilibre extrême des classes</span> :
             seulement <span className="text-red-600 dark:text-red-400 font-semibold">0.173% de fraudes</span> sur 283 726 transactions.
             Le modèle XGBoost optimisé par Optuna atteint un AUPRC de{' '}
-            <span className="text-green-600 dark:text-green-400 font-semibold">0.886</span> — contre 0.054 pour
+            <span className="text-green-600 dark:text-green-400 font-semibold">0.815</span> — contre 0.683 pour
             une régression logistique naïve.
           </div>
         </div>
@@ -422,11 +422,11 @@ export default function DashboardPage() {
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[
-            { label: 'ROC-AUC',   value: '0.983', desc: 'Capacité de classement',        color: 'text-green-600 dark:text-green-400' },
-            { label: 'AUPRC',     value: '0.886', desc: 'Précision-Rappel globale',       color: 'text-brand-500 dark:text-blue-400' },
-            { label: 'F1-Score',  value: '0.840', desc: 'Équilibre Precision/Recall',     color: 'text-purple-600 dark:text-purple-400' },
-            { label: 'Precision', value: '87%',   desc: 'Fraudes vraiment frauduleuses',  color: 'text-yellow-600 dark:text-yellow-400' },
-            { label: 'Recall',    value: '82%',   desc: 'Fraudes effectivement détectées', color: 'text-orange-600 dark:text-orange-400' },
+            { label: 'ROC-AUC',   value: '0.981', desc: 'Capacité de classement',        color: 'text-green-600 dark:text-green-400' },
+            { label: 'AUPRC',     value: '0.815', desc: 'Précision-Rappel globale',       color: 'text-brand-500 dark:text-blue-400' },
+            { label: 'F1-Score',  value: '0.807', desc: 'Équilibre Precision/Recall',     color: 'text-purple-600 dark:text-purple-400' },
+            { label: 'Precision', value: '82%',   desc: 'Fraudes vraiment frauduleuses',  color: 'text-yellow-600 dark:text-yellow-400' },
+            { label: 'Recall',    value: '79%',   desc: 'Fraudes effectivement détectées', color: 'text-orange-600 dark:text-orange-400' },
           ].map(m => (
             <div key={m.label} className="text-center">
               <p className={`text-2xl font-bold ${m.color}`}>{m.value}</p>

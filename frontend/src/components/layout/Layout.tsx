@@ -1,8 +1,8 @@
-import { ReactNode } from 'react'
+import { ReactNode, useState, useEffect } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, List, Bell, LogOut,
-  ShieldAlert, ChevronRight, Activity, ScanSearch, Brain, Users
+  ShieldAlert, ChevronRight, Activity, ScanSearch, Brain, Users, Menu, X
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useQuery } from '@tanstack/react-query'
@@ -20,6 +20,11 @@ interface NavItem {
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   const location = useLocation()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  // Ferme le tiroir mobile à chaque changement de page — sinon il reste
+  // ouvert par-dessus la page suivante après un clic sur un lien.
+  useEffect(() => { setSidebarOpen(false) }, [location.pathname])
 
   const { data: stats } = useQuery<DashboardStats>({
     queryKey: ['dashboard-stats'],
@@ -31,9 +36,6 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const NAV: NavItem[] = [
     { to: '/',             icon: LayoutDashboard, label: 'Dashboard'    },
-    // Prédiction déclenche une VRAIE analyse (POST /analyze, réservé ADMIN/ANALYST
-    // côté backend) — un VIEWER ne doit même pas voir l'option, pas juste échouer
-    // dessus une fois cliquée.
     ...(!isViewer
       ? [{ to: '/prediction', icon: ScanSearch, label: 'Prédiction' } as NavItem]
       : []),
@@ -54,19 +56,35 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen overflow-hidden bg-app">
 
+      {/* Fond assombri derrière le tiroir mobile — cliquer dessus le referme */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* ── Sidebar ────────────────────────────────────────── */}
-      <aside className="w-56 flex-shrink-0 flex flex-col
-                        bg-surface border-r border-line">
+      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-64 md:w-56 flex-shrink-0
+                         flex flex-col bg-surface border-r border-line
+                         transform transition-transform duration-200 ease-out
+                         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
 
         {/* Logo */}
         <div className="flex items-center gap-3 px-5 py-5 border-b border-line">
           <div className="p-1.5 bg-brand-500 rounded-lg shadow-lg shadow-brand-900/20">
             <ShieldAlert size={18} className="text-white" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-fg leading-none">FraudGuard</p>
             <p className="text-[10px] text-fg3 mt-0.5">ML Detection System</p>
           </div>
+          {/* Fermer le tiroir — visible seulement en mobile */}
+          <button onClick={() => setSidebarOpen(false)}
+                  className="md:hidden text-fg3 hover:text-fg p-1 -mr-1">
+            <X size={18} />
+          </button>
         </div>
 
         {/* Modèle actif */}
@@ -81,10 +99,10 @@ export default function Layout({ children }: { children: ReactNode }) {
           <p className="text-xs font-semibold text-brand-500 dark:text-brand-400">XGBoost Optuna</p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] text-fg3">AUPRC</span>
-            <span className="text-[10px] text-emerald-500 dark:text-emerald-400 font-medium">0.886</span>
+            <span className="text-[10px] text-emerald-500 dark:text-emerald-400 font-medium">0.815</span>
             <span className="text-[10px] text-fg3">|</span>
             <span className="text-[10px] text-fg3">AUC</span>
-            <span className="text-[10px] text-brand-500 dark:text-brand-400 font-medium">0.983</span>
+            <span className="text-[10px] text-brand-500 dark:text-brand-400 font-medium">0.981</span>
           </div>
         </div>
 
@@ -173,22 +191,26 @@ export default function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ── Contenu principal ──────────────────────────────── */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Top bar */}
         <header className="flex-shrink-0 h-12 bg-surface/60 border-b border-line
-                           flex items-center px-6 gap-2 backdrop-blur-sm">
-          <span className="text-xs text-fg3">FraudGuard</span>
-          <ChevronRight size={12} className="text-fg3" />
-          <span className="text-xs text-fg2 font-medium">{pageTitle}</span>
+                           flex items-center px-3 md:px-6 gap-2 backdrop-blur-sm">
+          <button onClick={() => setSidebarOpen(true)}
+                  className="md:hidden text-fg2 hover:text-fg p-1.5 -ml-1 flex-shrink-0">
+            <Menu size={18} />
+          </button>
+          <span className="text-xs text-fg3 hidden sm:inline">FraudGuard</span>
+          <ChevronRight size={12} className="text-fg3 hidden sm:inline" />
+          <span className="text-xs text-fg2 font-medium truncate">{pageTitle}</span>
           <div className="flex-1" />
-          <span className="text-[10px] text-fg3">
+          <span className="text-[10px] text-fg3 hidden lg:inline">
             {new Date().toLocaleDateString('fr-FR', {
               weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
             })}
           </span>
           <ThemeToggle />
         </header>
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 min-w-0">
           {children}
         </main>
       </div>

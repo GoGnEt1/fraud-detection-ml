@@ -12,11 +12,10 @@ import { parseTransactionsCsv, runWithConcurrency, type ParsedCsvResult } from '
 import type { Transaction, TransactionRequest } from '../types'
 
 // Trois VRAIES transactions de chaque catégorie (pas des valeurs aléatoires) —
-// vérifiées avec les modèles entraînés. Utile pour une démo crédible :
-// "Aléatoire" génère des V1-V28 sans aucun sens, un recruteur qui l'utilise
-// verra presque toujours "légitime" et pensera que le modèle est cassé —
-// alors qu'il se comporte juste normalement face à du bruit qui ne
-// ressemble à rien.
+// vérifiées avec les modèles entraînés. "Aléatoire" génère des V1-V28 sans
+// aucun sens ; un recruteur qui l'utilise verra presque toujours "légitime"
+// et pensera que le modèle est cassé — alors qu'il se comporte juste
+// normalement face à du bruit qui ne ressemble à rien.
 type ExampleTx = { amount: number; time: number; features: Record<string, number> }
 
 const EXAMPLE_FRAUDS: ExampleTx[] = [
@@ -151,7 +150,7 @@ function ManualTab() {
 
         <div>
           <p className="text-xs text-fg3 mb-2">Features PCA (V1–V28)</p>
-          <div className="grid grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-52 overflow-y-auto pr-1">
             {Object.entries(features).map(([k, v]) => (
               <div key={k} className="bg-surface2 rounded px-2 py-1">
                 <p className="text-[9px] text-fg3">{k}</p>
@@ -430,7 +429,7 @@ function CsvTab() {
       {results && (
         <div className="card">
           <h2 className="text-sm font-semibold text-fg mb-4">Résultats</h2>
-          <div className="grid grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <ResultStat label="Analysées" value={results.length} />
             <ResultStat label="Fraudes détectées" value={fraudCount} tone="danger" />
             <ResultStat label="Taux" value={`${((fraudCount / Math.max(results.length, 1)) * 100).toFixed(1)}%`} />
