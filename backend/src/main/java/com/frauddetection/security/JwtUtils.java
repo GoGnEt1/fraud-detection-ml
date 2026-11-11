@@ -18,8 +18,19 @@ public class JwtUtils {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    @Value("${jwt.expiration-ms}")
-    private long jwtExpirationMs;
+    /**
+     * Durée de session = durée de vie du JWT, en minutes (2 h par défaut).
+     * Surchargeable par la variable d'environnement JWT_SESSION_MINUTES.
+     * Durée ABSOLUE, comptée depuis la connexion : pas de renouvellement
+     * automatique, à l'expiration l'utilisateur doit se reconnecter.
+     */
+    @Value("${jwt.session-minutes:120}")
+    private long sessionMinutes;
+
+    /** Durée de vie du token en millisecondes (renvoyée au client à la connexion). */
+    public long getExpirationMs() {
+        return sessionMinutes * 60_000L;
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
@@ -31,7 +42,7 @@ public class JwtUtils {
                 .claim("roles", userDetails.getAuthorities().stream()
                         .map(Object::toString).toList())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
+                .expiration(new Date(System.currentTimeMillis() + getExpirationMs()))
                 .signWith(getSigningKey())
                 .compact();
     }

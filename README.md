@@ -5,6 +5,7 @@
 > Système de détection de transactions frauduleuses à partir de données bancaires fortement déséquilibrées, combinant un modèle supervisé (XGBoost optimisé par Optuna) et un détecteur d'anomalies non supervisé (Isolation Forest), avec explicabilité SHAP — et déployé en production sur une architecture 3-tiers réelle (pas un prototype local).
 
 🔗 **Application en ligne** : https://fraud-detection-sys.vercel.app/login
+
 🔗 **Code source** : https://github.com/GoGnEt1/fraud-detection-ml
 
 ## But

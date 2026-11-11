@@ -22,6 +22,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('jwt_token')
       localStorage.removeItem('user_info')
+      sessionStorage.setItem('session_expired', '1')   // message affiché sur /login
       window.location.href = '/login'
     }
     return Promise.reject(err)

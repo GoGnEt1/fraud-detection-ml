@@ -1,5 +1,6 @@
 package com.frauddetection.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,6 +11,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -24,6 +26,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtUtils jwtUtils;
     // Inject the concrete impl — NOT UserDetailsService interface from SecurityConfig
     private final UserDetailsServiceImpl userDetailsService;
+
+    /**
+     * Login / inscription sont publics : un vieux token expiré encore présent dans
+     * le navigateur ne doit surtout pas les bloquer (sinon, 401 sur la tentative
+     * de reconnexion elle-même).
+     */
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return request.getRequestURI().startsWith("/api/auth/");
+    }
 
     @Override
     protected void doFilterInternal(
@@ -66,10 +78,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (JwtException | UsernameNotFoundException e) {
+            // Token expiré (session de 2 h écoulée), falsifié, ou compte supprimé.
+            // Sans ce 401 explicite, la requête continuerait en anonyme et Spring
+            // répondrait 403 — que le frontend ne peut pas distinguer d'un vrai
+            // « accès interdit » (VIEWER sur une route ANALYST, par ex.).
+            // Ce filtre passe APRÈS CorsFilter : les en-têtes CORS sont déjà posés,
+            // le navigateur peut donc lire ce 401 au lieu d'une erreur CORS opaque.
+            log.info("JWT refusé pour {} : {}", request.getRequestURI(), e.getMessage());
+            sendSessionExpired(response);
+            return;
         } catch (Exception e) {
             log.warn("Échec auth JWT pour {} : {}", request.getRequestURI(), e.getMessage());
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void sendSessionExpired(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write(
+                "{\"status\":401,\"error\":\"Unauthorized\","
+              + "\"message\":\"Session expirée, veuillez vous reconnecter.\"}");
     }
 }

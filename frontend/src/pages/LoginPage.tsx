@@ -1,6 +1,6 @@
-import { useState, FormEvent } from 'react'
+import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
-import { ShieldAlert, Loader2, CheckCircle } from 'lucide-react'
+import { ShieldAlert, Loader2, CheckCircle, Clock } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 
 export default function LoginPage() {
@@ -11,6 +11,11 @@ export default function LoginPage() {
   // Message de succès après inscription
   const registered  = location.state?.registered as boolean | undefined
   const regUsername = location.state?.username  as string  | undefined
+
+  // Posé par useAuth / l'intercepteur axios quand la session de 2 h est terminée.
+  // Lu ici dans l'initialiseur, supprimé dans l'effet (robuste au double rendu StrictMode).
+  const [sessionExpired] = useState(() => sessionStorage.getItem('session_expired') === '1')
+  useEffect(() => { sessionStorage.removeItem('session_expired') }, [])
 
   const [form, setForm]       = useState({ username: regUsername ?? '', password: '' })
   const [error, setError]     = useState('')
@@ -44,6 +49,17 @@ export default function LoginPage() {
           <h1 className="text-xl font-bold text-fg">FraudGuard</h1>
           <p className="text-sm text-fg3 mt-1">Système de détection de fraude bancaire</p>
         </div>
+
+        {/* Session expirée (déconnexion automatique après 2 h) */}
+        {sessionExpired && !registered && (
+          <div className="flex items-center gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50
+                          rounded-lg px-3 py-2.5 mb-4">
+            <Clock size={15} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Ta session a expiré (durée maximale : 2 h). Reconnecte-toi pour continuer.
+            </p>
+          </div>
+        )}
 
         {/* Succès inscription */}
         {registered && (
