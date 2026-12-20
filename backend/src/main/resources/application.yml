@@ -38,6 +38,11 @@ jwt:
   secret: ${JWT_SECRET:fraud-detection-secret-key-must-be-at-least-256-bits-long-for-hs256}
   expiration-ms: ${JWT_EXPIRATION:86400000}
 
+# Mode démo : DEMO_MODE=true => le frontend ouvre automatiquement une session
+# « demo » (ANALYST) sans login. false (défaut) => login obligatoire.
+app:
+  demo-mode: ${DEMO_MODE:false}
+
 ml-service:
   url: ${ML_SERVICE_URL:http://localhost:8001}
 

@@ -18,12 +18,19 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    const isLoginRequest = err.config?.url?.includes('/api/auth/login')
-    if (err.response?.status === 401 && !isLoginRequest) {
+    const isAuthRequest = err.config?.url?.includes('/api/auth/')
+    if (err.response?.status === 401 && !isAuthRequest) {
+      let wasDemo = false
+      try { wasDemo = JSON.parse(localStorage.getItem('user_info') ?? '{}').username === 'demo' } catch { /* ignore */ }
       localStorage.removeItem('jwt_token')
       localStorage.removeItem('user_info')
-      sessionStorage.setItem('session_expired', '1')   // message affiché sur /login
-      window.location.href = '/login'
+      if (wasDemo) {
+        // Mode démo : on repart de la racine, AuthProvider rouvre une session démo.
+        window.location.href = '/'
+      } else {
+        sessionStorage.setItem('session_expired', '1')   // message affiché sur /login
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(err)
   }
@@ -32,6 +39,8 @@ api.interceptors.response.use(
 export const authApi = {
   login:    (data: { username: string; password: string }) =>
               api.post<AuthResponse>('/api/auth/login', data),
+  // Mode démo : session sans identifiants (404 si DEMO_MODE=false côté backend)
+  demo:     () => api.post<AuthResponse>('/api/auth/demo'),
   // Le rôle n'est plus envoyé : tout nouveau compte est VIEWER + inactif,
   // seul un SUPER_ADMIN peut ensuite l'activer et changer son rôle.
   register: (data: { username: string; password: string }) =>

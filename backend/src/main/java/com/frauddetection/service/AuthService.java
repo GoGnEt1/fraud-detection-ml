@@ -17,6 +17,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.NoSuchElementException;
+
 @Service @RequiredArgsConstructor @Slf4j
 public class AuthService {
 
@@ -25,8 +27,11 @@ public class AuthService {
     private final JwtUtils            jwtUtils;
     private final AuthenticationManager authenticationManager;
 
-    @Value("${jwt.expiration-ms}")
-    private long jwtExpirationMs;
+    /** Nom du compte partagé utilisé par le mode démo (réservé à l'inscription). */
+    public static final String DEMO_USERNAME = "demo";
+
+    @Value("${app.demo-mode:false}")
+    private boolean demoMode;
 
     public AuthResponse login(LoginRequest request) {
         // Attraper toutes les exceptions d'auth ici, dans la couche service
@@ -57,7 +62,29 @@ public class AuthService {
                 .token(token)
                 .username(user.getUsername())
                 .role(user.getRole().name())
-                .expiresIn(jwtExpirationMs)
+                .expiresIn(jwtUtils.getExpirationMs())
+                .build();
+    }
+
+    /**
+     * Mode démo : délivre un JWT normal pour le compte partagé « demo »
+     * (rôle ANALYST) sans mot de passe. Ne fonctionne que si DEMO_MODE=true ;
+     * sinon 404, comme si la route n'existait pas. Toutes les règles RBAC
+     * restent appliquées : ce compte n'accède ni à /api/users/** ni à
+     * l'administration.
+     */
+    public AuthResponse demoLogin() {
+        if (!demoMode) {
+            throw new NoSuchElementException("Mode démo désactivé");
+        }
+        User user = userRepository.findByUsername(DEMO_USERNAME)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new NoSuchElementException("Compte démo indisponible"));
+        return AuthResponse.builder()
+                .token(jwtUtils.generateToken(user))
+                .username(user.getUsername())
+                .role(user.getRole().name())
+                .expiresIn(jwtUtils.getExpirationMs())
                 .build();
     }
 
@@ -69,7 +96,7 @@ public class AuthService {
      * attribuer un rôle plus élevé (voir UserService).
      */
     public RegisterResponse register(String username, String rawPassword) {
-        if (userRepository.existsByUsername(username)) {
+        if (DEMO_USERNAME.equalsIgnoreCase(username) || userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Nom d'utilisateur déjà pris : " + username);
         }
         User user = User.builder()

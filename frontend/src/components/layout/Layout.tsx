@@ -1,7 +1,7 @@
 import { ReactNode, useState, useEffect } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, List, Bell, LogOut,
+  LayoutDashboard, List, Bell, LogOut, LogIn,
   ShieldAlert, ChevronRight, Activity, ScanSearch, Brain, Users, Menu, X
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
@@ -18,7 +18,7 @@ interface NavItem {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth()
+  const { user, logout, isDemo } = useAuth()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -176,17 +176,28 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-fg truncate">{user?.username}</p>
-              <p className="text-[10px] text-fg3">{user?.role}</p>
+              <p className="text-[10px] text-fg3">{isDemo ? 'Mode démo' : user?.role}</p>
             </div>
           </Link>
+          {isDemo ? (
+            <Link
+              to="/login"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs
+                         text-fg2 hover:text-brand-500 hover:bg-surface2
+                         border border-transparent transition-all"
+            >
+              <LogIn size={14} />Se connecter (admin)
+            </Link>
+          ) : (
           <button
-            onClick={logout}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs
-                       text-fg2 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20
-                       border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-all"
-          >
-            <LogOut size={14} />Déconnexion
-          </button>
+              onClick={logout}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs
+                         text-fg2 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20
+                         border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-all"
+            >
+              <LogOut size={14} />Déconnexion
+            </button>
+          )}
         </div>
       </aside>
 

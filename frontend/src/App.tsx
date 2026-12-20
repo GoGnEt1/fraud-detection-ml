@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './hooks/useTheme'
 import Layout           from './components/layout/Layout'
@@ -18,8 +19,25 @@ const queryClient = new QueryClient({
 })
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { isAuth } = useAuth()
+  const { isAuth, loading } = useAuth()
+  if (loading) return <DemoSplash />
   return isAuth ? <>{children}</> : <Navigate to="/login" replace />
+}
+
+// Affiché pendant l'ouverture automatique de la session démo. Le backend
+// gratuit (Render) peut mettre 2-3 min à se réveiller après une période
+// d'inactivité : on le dit pour que le visiteur n'abandonne pas.
+function DemoSplash() {
+  return (
+    <div className="min-h-screen bg-app flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <Loader2 size={28} className="animate-spin text-brand-500" />
+      <p className="text-sm font-medium text-fg">Ouverture de FraudGuard…</p>
+      <p className="text-xs text-fg3 max-w-xs">
+        Le serveur gratuit se met en veille quand il n'est pas utilisé : le premier
+        chargement peut prendre jusqu'à 2-3 minutes.
+      </p>
+    </div>
+  )
 }
 
 // Le backend refuse déjà /api/users/** à quiconque n'est pas SUPER_ADMIN
@@ -36,11 +54,13 @@ function StaffRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
-  const { isAuth } = useAuth()
+  const { isAuth, isDemo } = useAuth()
+  // La session démo n'empêche pas d'ouvrir /login (connexion admin / superadmin)
+  const realSession = isAuth && !isDemo
   return (
     <Routes>
-      <Route path="/login"    element={isAuth ? <Navigate to="/" /> : <LoginPage />} />
-      <Route path="/register" element={isAuth ? <Navigate to="/" /> : <RegisterPage />} />
+      <Route path="/login"    element={realSession ? <Navigate to="/" /> : <LoginPage />} />
+      <Route path="/register" element={realSession ? <Navigate to="/" /> : <RegisterPage />} />
       <Route path="/*" element={
         <PrivateRoute>
           <Layout>

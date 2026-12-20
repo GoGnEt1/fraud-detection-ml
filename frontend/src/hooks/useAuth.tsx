@@ -6,8 +6,16 @@ interface AuthContextType {
   user:   UserInfo | null
   login:  (username: string, password: string) => Promise<void>
   logout: () => void
+  /** Rouvre une session démo (utilisé par le bouton « mode démo » de la page de login). */
+  enterDemo: () => void
   isAuth: boolean
+  /** Session démo partagée (compte « demo ») plutôt qu'un vrai compte. */
+  isDemo: boolean
+  /** Ouverture automatique de la session démo en cours. */
+  loading: boolean
 }
+
+export const DEMO_USERNAME = 'demo'
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
@@ -47,6 +55,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return JSON.parse(info) as UserInfo
   })
 
+  // Mode démo : sans session valide, on demande un JWT « demo » au backend.
+  // `demoBlocked` empêche de le refaire juste après l'expiration d'une vraie
+  // session (la page de login doit alors s'afficher avec son message).
+  const [demoBlocked, setDemoBlocked] = useState(
+    () => sessionStorage.getItem('session_expired') === '1')
+  const [demoFailed, setDemoFailed] = useState(false)
+
+  const startDemo = useCallback(async () => {
+    const { data } = await authApi.demo()
+    localStorage.setItem('jwt_token', data.token)
+    const info: UserInfo = { username: data.username, role: data.role }
+    localStorage.setItem('user_info', JSON.stringify(info))
+    setUser(info)
+  }, [])
+
+  const loading = !user && !demoBlocked && !demoFailed
+
+  useEffect(() => {
+    if (!loading) return
+    let cancelled = false
+    startDemo().catch(() => { if (!cancelled) setDemoFailed(true) })  // démo désactivée → login classique
+    return () => { cancelled = true }
+  }, [loading, startDemo])
+
+  const enterDemo = useCallback(() => {
+    setDemoFailed(false)
+    setDemoBlocked(false)
+  }, [])
+
   const login = useCallback(async (username: string, password: string) => {
     const { data } = await authApi.login({ username, password })
     localStorage.setItem('jwt_token', data.token)
@@ -66,7 +103,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return
 
     const expireSession = () => {
+      if (user.username === DEMO_USERNAME) {
+        // Session démo : renouvellement silencieux, sans passer par le login
+        startDemo().catch(() => { clearSession(); setUser(null); setDemoFailed(true) })
+        return
+      }
       sessionStorage.setItem('session_expired', '1')
+      setDemoBlocked(true)
       logout()
     }
 
@@ -93,10 +136,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', recheck)
       window.removeEventListener('focus', recheck)
     }
-  }, [user, logout])
+  }, [user, logout, startDemo])
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuth: !!user }}>
+    <AuthContext.Provider value={{
+      user, login, logout, enterDemo, loading,
+      isAuth: !!user,
+      isDemo: user?.username === DEMO_USERNAME,
+    }}>
       {children}
     </AuthContext.Provider>
   )

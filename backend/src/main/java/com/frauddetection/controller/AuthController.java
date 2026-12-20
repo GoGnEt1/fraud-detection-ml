@@ -22,6 +22,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    // Accès direct sans identifiants (mode démo) — actif seulement si DEMO_MODE=true.
+    @PostMapping("/demo")
+    public ResponseEntity<AuthResponse> demo() {
+        return ResponseEntity.ok(authService.demoLogin());
+    }
+
     // Le rôle N'EST PLUS accepté depuis le client (faille corrigée : avant,
     // n'importe qui pouvait s'inscrire avec role=ADMIN). Tout nouveau compte
     // est VIEWER + inactif ; un SUPER_ADMIN doit ensuite l'activer.

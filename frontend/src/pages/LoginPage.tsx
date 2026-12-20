@@ -4,7 +4,7 @@ import { ShieldAlert, Loader2, CheckCircle, Clock } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 
 export default function LoginPage() {
-  const { login }   = useAuth()
+  const { login, enterDemo } = useAuth()
   const navigate    = useNavigate()
   const location    = useLocation()
 
@@ -109,6 +109,14 @@ export default function LoginPage() {
           >
             {loading && <Loader2 size={16} className="animate-spin" />}
             {loading ? 'Connexion...' : 'Se connecter'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { enterDemo(); navigate('/') }}
+            className="btn-ghost w-full py-2.5 text-sm border border-line"
+          >
+            Continuer sans compte (mode démo)
           </button>
 
           <div className="space-y-1.5 text-center">
