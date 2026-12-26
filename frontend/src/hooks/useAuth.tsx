@@ -7,7 +7,7 @@ interface AuthContextType {
   login:  (username: string, password: string) => Promise<void>
   logout: () => void
   /** Rouvre une session démo (utilisé par le bouton « mode démo » de la page de login). */
-  enterDemo: () => void
+  enterDemo: () => Promise<void>
   isAuth: boolean
   /** Session démo partagée (compte « demo ») plutôt qu'un vrai compte. */
   isDemo: boolean
@@ -47,12 +47,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const info  = localStorage.getItem('user_info')
     if (!token || !info) return null
     // Onglet rouvert après la fin de la session : on repart sur le login
+    const parsed = JSON.parse(info) as UserInfo
     if (isExpired(token)) {
       clearSession()
-      sessionStorage.setItem('session_expired', '1')
+      // Session démo expirée : renouvellement silencieux, pas de message.
+      // Le message « session expirée » ne concerne que les vrais comptes.
+      if (parsed.username !== DEMO_USERNAME) sessionStorage.setItem('session_expired', '1')
       return null
     }
-    return JSON.parse(info) as UserInfo
+    return parsed
   })
 
   // Mode démo : sans session valide, on demande un JWT « demo » au backend.
@@ -79,10 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true }
   }, [loading, startDemo])
 
-  const enterDemo = useCallback(() => {
+  // Appelé par le bouton de la page de login : l'erreur remonte à l'appelant
+  // pour afficher un message (404 = DEMO_MODE absent côté backend).
+  const enterDemo = useCallback(async () => {
+    await startDemo()
     setDemoFailed(false)
     setDemoBlocked(false)
-  }, [])
+  }, [startDemo])
 
   const login = useCallback(async (username: string, password: string) => {
     const { data } = await authApi.login({ username, password })
