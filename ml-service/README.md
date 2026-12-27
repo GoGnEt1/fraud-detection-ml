@@ -61,8 +61,8 @@ Statut du service et métriques des modèles.
   "status": "ok",
   "models_loaded": true,
   "metrics": {
-    "xgb": { "roc_auc": 0.976, "f1_fraud": 0.857, ... },
-    "isolation_forest": { "roc_auc": 0.823, ... }
+    "xgb": { "roc_auc": 0.9806, "f1_fraud": 0.8065, ... },
+    "isolation_forest": { "roc_auc": 0.9318, ... }
   }
 }
 ```

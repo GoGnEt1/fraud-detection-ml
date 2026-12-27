@@ -23,8 +23,9 @@ Jeu de données de détection de fraude par carte de crédit.
 
 ### Source : Kaggle — Credit Card Fraud Detection (ULB)
 
-- 283 726 transactions (après nettoyage)
-- 473 fraudes confirmées
+- 284 807 transactions brutes (dont 492 fraudes, soit 0,173 %)
+- **283 726 transactions après nettoyage** (1 081 doublons supprimés, 0 valeur manquante)
+- **473 fraudes confirmées** après nettoyage (0,167 %)
 - Variables anonymisées V1–V28 (ACP : Analyse en Composantes Principales)
 - `Time` et `Amount`
 - `Class` : variable cible
@@ -35,21 +36,21 @@ Les datasets de détection de fraude sont structurellement très déséquilibré
 
 ![Analyse exploratoire](./notebook/plots/eda_overview.png)
 
-Sur ce dataset : **99,83 % de transactions normales contre 0,17 % de fraudes**. Le montant (`Amount`) suit une distribution très asymétrique avec de nombreux outliers, et les fraudes se concentrent davantage sur certaines tranches horaires. Les violin plots de `V14` et `V12` montrent une séparation visible entre les deux classes — ce sont deux des variables les plus discriminantes du modèle final (confirmé plus bas par SHAP).
+Sur ce dataset : **99,83 % de transactions normales contre 0,17 % de fraudes** (492 fraudes sur 284 807 transactions brutes). Le montant (`Amount`) suit une distribution très asymétrique avec de nombreux outliers, et les fraudes se concentrent davantage sur certaines tranches horaires. Les violin plots de `V14` et `V12` montrent une séparation visible entre les deux classes — ce sont deux des variables les plus discriminantes du modèle final (confirmé plus bas par SHAP).
 
 ## Pipeline
 
 1. Analyse exploratoire des données (EDA)
 2. Nettoyage (suppression des doublons/valeurs manquantes)
-3. **Feature engineering** : `hour_of_day`, `log_amount`, `is_high_amount` (seuil = 95ᵉ percentile de `Amount`), `is_night`
-4. Séparation Train / Test stratifiée (80/20)
+3. **Feature engineering** : `hour_of_day`, `log_amount`, `is_high_amount` (seuil = 95ᵉ percentile de `Amount` = **365,34 €**), `is_night` — soit **34 variables** en entrée des modèles
+4. Séparation Train / Test stratifiée (80/20) : **226 980** transactions d'entraînement (378 fraudes) et **56 746** de test (95 fraudes), `random_state=42`
 5. Standardisation (`StandardScaler`, fit sur le train uniquement)
-6. Équilibrage des classes avec **SMOTE** (appliqué dans un `Pipeline` imbalanced-learn, donc uniquement sur les folds d'entraînement — jamais sur le test set)
+6. Équilibrage des classes avec **SMOTE** (appliqué dans un `Pipeline` imbalanced-learn, donc uniquement sur les folds d'entraînement — jamais sur le test set). Illustration sur le train : 226 602 normales / 378 fraudes → 226 602 / 226 602 après SMOTE
 7. Modélisation :
    - Logistic Regression (baseline)
    - Random Forest
    - XGBoost (paramètres par défaut, puis optimisé)
-     1. Optimisation des hyperparamètres avec **Optuna** (TPE sampler, 60 trials, CV 3-fold)
+     1. Optimisation des hyperparamètres avec **Optuna** (TPE sampler, 60 trials, CV 3-fold ; meilleur **AUPRC en validation croisée : 0.856**)
      2. Choix du seuil de décision optimal (maximisation du F1)
      3. Évaluation avancée des métriques (ROC-AUC, AUPRC, matrice de confusion à deux seuils)
      4. Interprétabilité avec SHAP (TreeExplainer)
@@ -77,7 +78,9 @@ Boosting d'arbres entraînés **séquentiellement** : chaque nouvel arbre corrig
 
 Optimisation réalisée avec **Optuna** (sampler TPE, 60 trials, validation croisée 3-fold, métrique cible = AUPRC) sur : `n_estimators`, `max_depth`, `learning_rate`, `subsample`, `colsample_bytree`, `gamma`, `reg_alpha`, `reg_lambda`, `min_child_weight`.
 
-L'analyse d'importance des hyperparamètres (FAnova, à droite) montre que **`learning_rate` et `max_depth`** concentrent à eux seuls plus de 75 % de l'impact sur la performance — les autres paramètres n'apportent que des gains marginaux une fois ces deux-là bien réglés.
+Meilleurs paramètres trouvés : `n_estimators=376`, `max_depth=8`, `learning_rate≈0.077`, `subsample≈0.83`, `colsample_bytree≈0.55`, `gamma≈0.32`, `reg_alpha≈1.61`, `reg_lambda≈3.84`, `min_child_weight=7` (AUPRC CV = 0.8558).
+
+L'analyse d'importance des hyperparamètres (FAnova, à droite) montre que **`learning_rate` (≈ 0,45) et `max_depth` (≈ 0,33)** concentrent à eux seuls environ 78 % de l'impact sur la performance — les autres paramètres n'apportent que des gains marginaux une fois ces deux-là bien réglés.
 
 ## Métriques d'évaluation
 
@@ -111,20 +114,20 @@ Sur un déséquilibre aussi extrême (0,17 % de positifs), le ROC-AUC reste arti
 | ---------------------------------- | --------- | --------- | --------- | ------ | -------- |
 | Logistic Regression                | 0.966     | 0.683     | 0.054     | 0.874  | 0.102    |
 | Random Forest                      | 0.945     | 0.810     | 0.922     | 0.747  | 0.826    |
-| XGBoost (baseline)                 | 0.974     | 0.802     | 0.826     | 0.800  | 0.813    |
+| XGBoost (baseline)                 | 0.974     | 0.802     | 0.813     | 0.779  | 0.796    |
 | **XGBoost + Optuna**               | **0.981** | **0.815** | 0.824     | 0.790  | 0.807    |
 | Isolation Forest _(non supervisé)_ | 0.932     | 0.082     | 0.184     | 0.168  | 0.176    |
 
 **XGBoost + Optuna est retenu comme meilleur modèle supervisé, sur la base de l'AUPRC** — la métrique la plus adaptée à ce niveau de déséquilibre — tout en conservant le meilleur ROC-AUC. Deux nuances honnêtes à garder en tête :
 
-- Sur F1 brut, **Random Forest fait légèrement mieux** (0.826 vs 0.807) — un écart faible, mesuré sur un seul split, donc pas nécessairement significatif sans validation croisée répétée.
+- Au seuil par défaut (0.5), sur F1 brut, **Random Forest fait légèrement mieux** (0.826 vs 0.807) — un écart faible, mesuré sur un seul split (95 fraudes seulement dans le test), donc pas nécessairement significatif sans validation croisée répétée. Une fois le seuil de XGBoost + Optuna optimisé (voir ci-dessous), son F1 monte à **0.849** ; le seuil de Random Forest n'a pas été ajusté, la comparaison n'est donc pas strictement à armes égales.
 - **Logistic Regression n'est écarté malgré son recall élevé** (0.874) qu'à cause de sa précision (0.054) : 94,6 % de ce qu'il signale comme fraude est en réalité légitime — inutilisable en production, ça noierait les analystes sous les faux positifs.
 
 ### Matrice de confusion — impact du choix du seuil de décision
 
 ![Matrice de confusion](./notebook/plots/confusion_matrix.png)
 
-Au seuil par défaut (0.5) : 75 fraudes détectées sur 95, 16 faux positifs. Au seuil optimal (0.81, celui utilisé en production) : 73 fraudes détectées, seulement **4 faux positifs sur 56 651 transactions légitimes**. Ce déplacement du seuil sacrifie 2 fraudes détectées en échange d'une précision qui passe de 82 % à 94,8 % — un compromis pertinent dans un contexte où chaque faux positif implique une friction client réelle.
+Au seuil par défaut (0.5) : 75 fraudes détectées sur 95, 16 faux positifs. Au seuil optimal (0.81, celui utilisé en production) : 73 fraudes détectées, seulement **4 faux positifs sur 56 651 transactions légitimes**. Ce déplacement du seuil sacrifie 2 fraudes détectées (22 fraudes manquées sur 95, soit un recall de 76,8 %) en échange d'une précision qui passe de 82 % à 94,8 % et d'un F1 qui passe de 0.807 à 0.849 — un compromis pertinent dans un contexte où chaque faux positif implique une friction client réelle.
 
 ### XGBoost vs Isolation Forest — deux signaux réellement indépendants
 
@@ -132,7 +135,7 @@ Au seuil par défaut (0.5) : 75 fraudes détectées sur 95, 16 faux positifs. Au
 
 Ce graphique explique un comportement qu'on observe régulièrement dans l'application : **la distribution de probabilité de XGBoost est fortement bimodale** (panneau du milieu) — la quasi-totalité des transactions reçoivent soit une probabilité proche de 0 %, soit proche de 100 %, très peu de valeurs intermédiaires. C'est un comportement normal d'un arbre de boosting bien entraîné sur une classe rare et bien séparable, pas un signe de dysfonctionnement.
 
-Isolation Forest (panneau de gauche), à l'inverse, produit une distribution continue — il détecte des anomalies statistiques génériques (montants inhabituels, horaires atypiques...) indépendamment de si XGBoost reconnaît un pattern de fraude appris. **Une transaction peut donc afficher un niveau de risque `HIGH` avec `P(Fraude) ≈ 0 %`** si c'est uniquement Isolation Forest qui l'a signalée — ce n'est pas un bug, c'est la valeur ajoutée d'avoir deux détecteurs indépendants plutôt qu'un seul modèle.
+Isolation Forest (panneau de gauche ; 200 arbres, contamination = 0.0017), à l'inverse, produit une distribution continue — il détecte des anomalies statistiques génériques (montants inhabituels, horaires atypiques...) indépendamment de si XGBoost reconnaît un pattern de fraude appris. **Une transaction peut donc afficher un niveau de risque `HIGH` avec `P(Fraude) ≈ 0 %`** si c'est uniquement Isolation Forest qui l'a signalée — ce n'est pas un bug, c'est la valeur ajoutée d'avoir deux détecteurs indépendants plutôt qu'un seul modèle.
 
 ## Interprétabilité avec SHAP
 
